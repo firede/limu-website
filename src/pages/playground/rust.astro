@@ -52,6 +52,14 @@ const firstExample = exampleTypes.find((t) => t.type === 'flowchart')?.examples[
     </header>
     <main class="playground-app pg" data-rust-playground>
       <div class="pg-panes" data-panes>
+        <script is:inline>
+          // The split the browser keeps is set before the panes are drawn, so that they are
+          // not drawn at 42% first.
+          try {
+            const split = Number(localStorage.getItem('limu-playground-split'));
+            if (split >= 15 && split <= 85) document.currentScript.parentElement.style.setProperty('--split', split + '%');
+          } catch {}
+        </script>
         <div class="pg-source">
           <div class="pg-toolbar" role="toolbar" aria-label="Text">
             <button type="button" class="pg-button pg-menu-button" data-examples aria-haspopup="menu" aria-expanded="false">Examples</button>

@@ -81,10 +81,13 @@
   flex: 0 0 37px;
   border-bottom: 1px solid var(--line);
 }
+// The panes are split as the playground will split them, at the split the browser keeps.
 .playground-loading-panes {
+  --split: 42%;
+
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: 42% 1fr;
+  grid-template-columns: var(--split) 1fr;
   min-height: 0;
 }
 .playground-loading-source {
@@ -141,7 +144,7 @@
 @media (max-width: 639px) {
   .playground-loading-panes {
     grid-template-columns: 1fr;
-    grid-template-rows: 42% 1fr;
+    grid-template-rows: var(--split) 1fr;
   }
   .playground-loading-source {
     border-right: 0;
@@ -224,9 +227,11 @@ html .mygo-menu-separator {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  // A bar is 37 pixels high whatever it holds, as the Go playground's bars are: a button
+  // of 30 pixels fills it but for 3 above and below.
   min-height: 37px;
   border-bottom: 1px solid var(--line);
-  padding: 4px 8px;
+  padding: 3px 8px;
 
   // The views' segments are as wide as their names, as MyGo's are, so the pill is the
   // background of the one chosen rather than a part of the track that moves.
