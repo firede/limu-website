@@ -201,9 +201,9 @@ html .mygo-menu-separator {
   }
 }
 
-// limu-rs's playground, laid out and measured as MyGo draws the Go playground: a toolbar
-// with the Examples menu, the text beside what limu-rs made of it, or above it in a narrow
-// window, with a bar over the output, and a status bar under them. Its text is set as MyGo
+// limu-rs's playground, measured as MyGo draws the Go playground: the text, under a bar with
+// the Examples menu, beside what limu-rs made of it, or above it in a narrow window, under
+// a bar of its views, and a status bar under both. Its text is set as MyGo
 // sets the Go playground's, in the system's font at 13 pixels.
 .pg {
   display: flex;
@@ -225,11 +225,21 @@ html .mygo-menu-separator {
   border-bottom: 1px solid var(--line);
   padding: 4px 8px;
 
-  .segmented-control {
+  // The views' segments are as wide as their names, as MyGo's are, so the pill is the
+  // background of the one chosen rather than a part of the track that moves.
+  .pg-segments {
+    display: inline-flex;
     font-size: inherit;
 
+    &::before {
+      content: none;
+    }
     > button {
       padding: 3px 12px;
+
+      &[aria-pressed="true"] {
+        background: var(--line);
+      }
     }
   }
   select, input {
@@ -284,6 +294,12 @@ html .mygo-menu-separator {
     outline-offset: -2px;
   }
 }
+.pg-icon-button {
+  display: inline-grid;
+  width: 28px;
+  place-items: center;
+  padding: 0;
+}
 .pg-menu-button::after {
   content: '';
   display: inline-block;
@@ -303,6 +319,7 @@ html .mygo-menu-separator {
 }
 .pg-source {
   display: flex;
+  flex-direction: column;
   flex: 0 0 var(--split);
   min-width: 0;
   min-height: 0;
@@ -471,8 +488,13 @@ html .mygo-menu-separator {
 }
 // Text drawn in box-drawing characters is set at the font's own line height, which their
 // lines are drawn to fill, so that lines down meet from row to row.
+.pg-code, .pg-cells {
+  outline: 0;
+}
 .pg-cells {
   width: max-content;
+  min-width: 100%;
+  min-height: 100%;
   margin: 0;
   padding: 16px;
   color: var(--body);

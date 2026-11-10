@@ -1,9 +1,9 @@
 ---
 // The playground of limu-rs: its module and limu.js, which scripts/playground-rust.mjs builds
 // from the commit or tag limu-rs.json names, under a narrow bar as the Go playground has. The
-// page is laid out as the Go playground is: the Examples menu in a toolbar, the text beside
-// what limu-rs makes of it, with a bar of what can be done with that, and a status bar under
-// them. src/scripts/playground-rust.ts runs it.
+// page has the parts the Go playground has: the text, under a bar with the Examples menu,
+// beside what limu-rs makes of it, under a bar of its views and what can be done with it,
+// and a status bar under both. src/scripts/playground-rust.ts runs it.
 import { readFileSync, statSync } from 'node:fs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HeaderIcons from '../../components/HeaderIcons.astro';
@@ -51,11 +51,11 @@ const firstExample = exampleTypes.find((t) => t.type === 'flowchart')?.examples[
       </div>
     </header>
     <main class="playground-app pg" data-rust-playground>
-      <div class="pg-toolbar" role="toolbar" aria-label="Playground">
-        <button type="button" class="pg-button pg-menu-button" data-examples aria-haspopup="menu" aria-expanded="false">Examples</button>
-      </div>
       <div class="pg-panes" data-panes>
         <div class="pg-source">
+          <div class="pg-toolbar" role="toolbar" aria-label="Text">
+            <button type="button" class="pg-button pg-menu-button" data-examples aria-haspopup="menu" aria-expanded="false">Examples</button>
+          </div>
           <div class="pg-editor" data-editor>
             <div class="pg-editor-active" data-active-line></div>
             <div class="pg-editor-gutter" aria-hidden="true"><div data-gutter>{firstExample.split('\n').map((_, i) => <span>{i + 1}</span>)}</div></div>
@@ -67,7 +67,7 @@ const firstExample = exampleTypes.find((t) => t.type === 'flowchart')?.examples[
         <div class="pg-splitter" data-splitter role="separator" tabindex="0" aria-label="Resize the text and the output" aria-valuemin="15" aria-valuemax="85" aria-valuenow="42"></div>
         <div class="pg-output">
           <div class="pg-toolbar" role="toolbar" aria-label="Output">
-            <div class="segmented-control" style="--segment-count: 4" role="group" aria-label="View">
+            <div class="segmented-control pg-segments" role="group" aria-label="View">
               <button type="button" data-view="diagram" aria-pressed="true">Diagram</button>
               <button type="button" data-view="svg" aria-pressed="false">SVG</button>
               <button type="button" data-view="text" aria-pressed="false">Text</button>
@@ -85,9 +85,12 @@ const firstExample = exampleTypes.find((t) => t.type === 'flowchart')?.examples[
               <input type="number" min="20" max="400" value="80" data-columns />
             </label>
             <span class="pg-spacer"></span>
-            <button type="button" class="pg-button" data-copy-output hidden>Copy SVG</button>
-            <button type="button" class="pg-button" data-share title="Copy a link that opens this diagram in the playground">Copy link</button>
-            <button type="button" class="pg-button pg-menu-button" data-download aria-haspopup="menu" aria-expanded="false">Download</button>
+            <button type="button" class="pg-button pg-icon-button" data-share aria-label="Copy link" title="Copy a link that opens this diagram in the playground">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+            </button>
+            <button type="button" class="pg-button pg-icon-button" data-download aria-haspopup="menu" aria-expanded="false" aria-label="Download" title="Download the diagram">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>
+            </button>
           </div>
           <div class="pg-view" data-out>
             <div class="pg-empty"><p>Loading limu-rs…</p></div>

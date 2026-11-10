@@ -163,7 +163,6 @@ async function main() {
   const hovered = $('[data-hovered]');
   const panes = $('[data-panes]');
   const splitter = $('[data-splitter]');
-  const copyOutput = $<HTMLButtonElement>('[data-copy-output]');
   const typeTitles = new Map(data.examples.map((t) => [t.type, t.title]));
 
   // The view, the text's options and the split are kept in this browser, and the text in
@@ -233,6 +232,7 @@ async function main() {
   const codeView = (text: string, language: CodeLanguage, wrap: boolean) => {
     const view = document.createElement('div');
     view.className = wrap ? 'pg-code is-wrapped' : 'pg-code';
+    view.tabIndex = 0;
     view.innerHTML = colored(text, language)
       .map((line, i) => `<div class="pg-code-line"><span class="pg-code-number">${i + 1}</span><span class="pg-code-text">${line}</span></div>`)
       .join('');
@@ -264,10 +264,6 @@ async function main() {
     app.querySelectorAll<HTMLElement>('[data-for-view]').forEach((l) => { l.hidden = l.dataset.forView !== o.view; });
     $<HTMLSelectElement>('[data-ascii]').value = o.ascii ? '1' : '0';
     $<HTMLInputElement>('[data-columns]').value = String(o.columns);
-    // The diagram has nothing to copy as text. The other views copy what they show.
-    copyOutput.hidden = o.view === 'diagram';
-    copyOutput.textContent = o.view === 'svg' ? 'Copy SVG' : o.view === 'text' ? 'Copy text' : 'Copy scene';
-    copyOutput.disabled = shownView !== o.view;
   };
 
   // The diagram's SVG in the page's theme, with its colors written as colors, as it is shown
@@ -330,7 +326,7 @@ async function main() {
       // JSON is colored as TypeScript, which it is.
       out.replaceChildren(codeView(output, 'ts', false));
     } else {
-      out.replaceChildren(Object.assign(document.createElement('pre'), { className: 'pg-cells', textContent: output }));
+      out.replaceChildren(Object.assign(document.createElement('pre'), { className: 'pg-cells', textContent: output, tabIndex: 0 }));
     }
     mark();
     controls();
@@ -547,9 +543,13 @@ async function main() {
     o.columns = Math.min(400, Math.max(20, Number((e.target as HTMLInputElement).value) || 80));
     keep(); controls(); render();
   });
-  copyOutput.addEventListener('click', () => {
-    if (shownView !== o.view) return;
-    void copy(output, o.view === 'svg' ? 'Copied the SVG' : o.view === 'text' ? 'Copied the text' : 'Copied the scene');
+  // The views that are text have no button to copy them. They take the keyboard's focus
+  // when clicked, and the key that selects all then selects the view's text alone, without
+  // the lines' numbers, as in a text area that is only read.
+  out.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== 'a' || !(e.metaKey || e.ctrlKey) || e.altKey || o.view === 'diagram') return;
+    e.preventDefault();
+    window.getSelection()?.selectAllChildren(out);
   });
   $('[data-share]').addEventListener('click', () => {
     if (!script) return;
