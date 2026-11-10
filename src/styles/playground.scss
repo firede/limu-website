@@ -204,11 +204,11 @@ html .mygo-menu-separator {
 // limu-rs's playground, measured as MyGo draws the Go playground: the text, under a bar with
 // the Examples menu, beside what limu-rs made of it, or above it in a narrow window, under
 // a bar of its views, and a status bar under both. Its text is set as MyGo
-// sets the Go playground's, in the system's font at 13 pixels.
+// sets the Go playground's, in the system's font at 14 pixels.
 .pg {
   display: flex;
   flex-direction: column;
-  font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 14px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   // MyGo draws text on a canvas, which does not thin it as the site's antialiased text is
   // thinned, so the text here is not thinned either.
   -webkit-font-smoothing: auto;
@@ -282,9 +282,10 @@ html .mygo-menu-separator {
   margin-left: 8px;
   color: var(--muted);
 }
-// A toolbar's button has no face until it is hovered, as MyGo's.
+// A toolbar's button has no face until it is hovered, as MyGo's, and then the face of
+// MyGo's, in the color of a rule.
 .pg-button {
-  height: 28px;
+  height: 30px;
   border: 0;
   border-radius: var(--radius-small);
   background: transparent;
@@ -296,11 +297,11 @@ html .mygo-menu-separator {
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background: var(--panel);
+      background: var(--line);
     }
   }
-  &[aria-expanded="true"] {
-    background: var(--panel);
+  &:active:not(:disabled), &[aria-expanded="true"] {
+    background: var(--line-hover);
   }
   &:disabled {
     opacity: 0.4;
@@ -314,17 +315,18 @@ html .mygo-menu-separator {
 .pg-icon-button {
   display: inline-grid;
   width: 28px;
+  height: 28px;
   place-items: center;
   padding: 0;
 }
 .pg-menu-button::after {
   content: '';
   display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin: 0 1px 3px 8px;
-  border: solid currentColor;
-  border-width: 0 1.2px 1.2px 0;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 3px 6px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
 .pg-panes {

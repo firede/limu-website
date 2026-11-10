@@ -278,8 +278,10 @@ that a reader who switches between them finds their way.
 - A bar over the text, as high as the bar over the output, with the Examples menu, which lists the types of limu's gallery and opens the examples of a
   type beside it. The Rust page's menu is HTML measured and colored as MyGo's.
 - A line between the panes that is dragged to resize them, from 42% for the text. Below 640
-  pixels, the text goes above the output. The Rust page also moves the line with the arrow
-  keys, resets it with a double click and remembers it.
+  pixels, the text goes above the output. The browser keeps the split as
+  `limu-playground-split`, which both playgrounds read, so the panes are as wide in one as
+  they were left in the other. The Rust page also moves the line with the arrow keys and
+  resets it with a double click.
 - A bar over the output with the views, whose segments are as wide as their names, then
   Copy link and the Download menu of SVG and PNG, as icons. No view has a button to copy it.
   The Go playground's SVG is in an editor that is only read. On the Rust page, a view that is

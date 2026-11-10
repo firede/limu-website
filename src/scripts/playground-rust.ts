@@ -167,12 +167,28 @@ async function main() {
   const splitter = $('[data-splitter]');
   const typeTitles = new Map(data.examples.map((t) => [t.type, t.title]));
 
-  // The view, the text's options and the split are kept in this browser, and the text in
-  // the page's address, as #source=…, as the Go playground and Pele's take it.
-  const o = { view: 'diagram' as View, ascii: false, columns: 80, split: defaultSplit };
-  try { Object.assign(o, JSON.parse(localStorage.getItem('limu-rust-playground') || '{}')); } catch {}
-  if (!['diagram', 'svg', 'text', 'scene'].includes(o.view)) o.view = 'diagram';
-  const keep = () => { try { localStorage.setItem('limu-rust-playground', JSON.stringify(o)); } catch {} };
+  // The view and the text's options are kept in this browser, and the text in the page's
+  // address, as #source=…, as the Go playground and Pele's take it. The split is kept under
+  // a name of its own, a percentage written as a number, where the Go playground keeps its
+  // split too (splitKey in its web.go), so the panes are as wide in one as they were left
+  // in the other.
+  const splitKey = 'limu-playground-split';
+  const o = { view: 'diagram' as View, ascii: false, columns: 80 };
+  let split = defaultSplit;
+  try {
+    const kept = JSON.parse(localStorage.getItem('limu-rust-playground') || '{}');
+    if (['diagram', 'svg', 'text', 'scene'].includes(kept.view)) o.view = kept.view;
+    if (typeof kept.ascii === 'boolean') o.ascii = kept.ascii;
+    if (Number.isFinite(kept.columns)) o.columns = kept.columns;
+    const keptSplit = Number(localStorage.getItem(splitKey));
+    if (keptSplit >= 15 && keptSplit <= 85) split = keptSplit;
+  } catch {}
+  const keep = () => {
+    try {
+      localStorage.setItem('limu-rust-playground', JSON.stringify(o));
+      localStorage.setItem(splitKey, split.toFixed(1));
+    } catch {}
+  };
 
   const root = document.documentElement;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
@@ -583,9 +599,9 @@ async function main() {
   // takes: of their width, or of their height in a narrow window, where the text is above.
   const narrow = window.matchMedia('(max-width: 639px)');
   const setSplit = (percent: number) => {
-    o.split = Math.min(85, Math.max(15, Math.round(percent * 10) / 10));
-    panes.style.setProperty('--split', `${o.split}%`);
-    splitter.setAttribute('aria-valuenow', String(Math.round(o.split)));
+    split = Math.min(85, Math.max(15, Math.round(percent * 10) / 10));
+    panes.style.setProperty('--split', `${split}%`);
+    splitter.setAttribute('aria-valuenow', String(Math.round(split)));
     splitter.setAttribute('aria-orientation', narrow.matches ? 'horizontal' : 'vertical');
   };
   splitter.addEventListener('pointerdown', (e) => {
@@ -606,10 +622,10 @@ async function main() {
     const by = { ArrowLeft: -2, ArrowUp: -2, ArrowRight: 2, ArrowDown: 2 }[e.key];
     if (by === undefined) return;
     e.preventDefault();
-    setSplit(o.split + by);
+    setSplit(split + by);
     keep();
   });
-  narrow.addEventListener('change', () => setSplit(o.split));
+  narrow.addEventListener('change', () => setSplit(split));
 
   // Text is laid out for its columns, whatever the pane's width.
   new ResizeObserver(() => { if (o.view !== 'text' && room() !== laidOutFor) render(); }).observe(out);
@@ -619,7 +635,7 @@ async function main() {
   new MutationObserver(themed).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   system.addEventListener('change', themed);
 
-  setSplit(Number(o.split) || defaultSplit);
+  setSplit(split);
   controls();
   edited();
   try {
