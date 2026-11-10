@@ -160,14 +160,14 @@
 // MyGo shows the playground's menus as HTML, in macOS's colors as the system's appearance
 // has them; the page's switch does not reach them, so they take the site's colors here,
 // over MyGo's style sheet.
-html .mygo-menu {
+html .mygo-menu, .pg-menu {
   color: var(--paper);
   background: var(--panel);
   box-shadow: 0 0 0 1px var(--line-hover), 0 8px 24px rgb(0 0 0 / 18%);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html .mygo-menu-item.on {
+html .mygo-menu-item.on, .pg-menu-item.on {
   color: var(--accent-ink);
   background: var(--accent);
 }
@@ -201,142 +201,419 @@ html .mygo-menu-separator {
   }
 }
 
-// limu-rs's playground: a toolbar, and the text beside what limu-rs made of it, or above it
-// on a narrow screen.
-.rust-playground {
+// limu-rs's playground, laid out and measured as MyGo draws the Go playground: a toolbar
+// with the Examples menu, the text beside what limu-rs made of it, or above it in a narrow
+// window, with a bar over the output, and a status bar under them. Its text is set as MyGo
+// sets the Go playground's, in the system's font at 13 pixels.
+.pg {
   display: flex;
   flex-direction: column;
+  font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  &.is-resizing {
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
-.rust-playground-toolbar {
+.pg-toolbar {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: 4px;
+  min-height: 37px;
   border-bottom: 1px solid var(--line);
-  padding: 6px 12px;
-  font-size: var(--font-size-small);
+  padding: 4px 8px;
 
+  .segmented-control {
+    font-size: inherit;
+
+    > button {
+      padding: 3px 12px;
+    }
+  }
   select, input {
+    height: 24px;
     border: 1px solid var(--line);
     border-radius: var(--radius-small);
     background: var(--ink);
-    padding: 3px 6px;
+    padding: 0 6px;
     color: var(--paper);
     font: inherit;
   }
   input[type="number"] {
-    width: 4.5em;
+    width: 4.8em;
   }
 }
-.rust-playground-field {
+.pg-spacer {
+  flex: 1 1 0;
+}
+.pg-field {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-left: 8px;
   color: var(--muted);
-
-  &[hidden] {
-    display: none;
-  }
 }
-.rust-playground-button {
-  border: 1px solid var(--line);
+// A toolbar's button has no face until it is hovered, as MyGo's.
+.pg-button {
+  height: 28px;
+  border: 0;
   border-radius: var(--radius-small);
   background: transparent;
-  padding: 3px 9px;
-  color: var(--paper);
+  padding: 0 10px;
+  color: var(--body);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 
   @media (hover: hover) {
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--panel);
     }
   }
+  &[aria-expanded="true"] {
+    background: var(--panel);
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
 }
-.rust-playground-status {
-  margin-left: auto;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+.pg-menu-button::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 1px 3px 8px;
+  border: solid currentColor;
+  border-width: 0 1.2px 1.2px 0;
+  transform: rotate(45deg);
 }
-.rust-playground-panes {
-  display: grid;
-  flex: 1 1 auto;
-  grid-template-columns: 42% 1fr;
-  min-height: 0;
-}
-.rust-playground-source {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border-right: 1px solid var(--line);
+.pg-panes {
+  --split: 42%;
 
-  textarea {
-    flex: 1 1 auto;
-    min-height: 0;
-    resize: none;
-    border: 0;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pg-source {
+  display: flex;
+  flex: 0 0 var(--split);
+  min-width: 0;
+  min-height: 0;
+}
+// A line between the panes, which takes the pointer a little to each side of it.
+.pg-splitter {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 1px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 -4px;
+  }
+  &:hover, &:focus-visible, .is-resizing & {
     outline: 0;
-    background: var(--ink);
-    padding: 12px 16px;
-    color: var(--body);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 20px;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+}
+.pg-output {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+// The editor. The text area holds the text and scrolls. Its own text is not drawn, as the
+// layer under it draws the same text in colors, in the same font and place.
+.pg-editor {
+  --gutter: 48px;
+
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+
+  textarea, .pg-editor-layer {
+    position: absolute;
+    inset: 0 0 0 var(--gutter);
+    margin: 0;
+    border: 0;
+    padding: 1px 12px 0;
+    font: inherit;
+    letter-spacing: 0;
+    white-space: pre;
     tab-size: 2;
   }
-}
-.rust-playground-error {
-  overflow: auto;
-  max-height: 40%;
-  margin: 0;
-  border-top: 1px solid var(--line);
-  background: var(--panel);
-  padding: 8px 16px;
-  color: var(--red);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  white-space: pre-wrap;
-  cursor: pointer;
-}
-.rust-playground-out {
-  overflow: auto;
-  min-width: 0;
-  padding: 20px;
+  textarea {
+    display: block;
+    width: calc(100% - var(--gutter));
+    height: 100%;
+    resize: none;
+    outline: 0;
+    background: transparent;
+    // Room under the last line, so that it is not against the status bar.
+    padding-bottom: 40px;
+    color: transparent;
+    caret-color: var(--paper);
 
-  &.is-stale {
-    opacity: 0.45;
+    &::placeholder {
+      color: var(--faint);
+    }
   }
-  pre {
+  .pg-editor-layer {
+    overflow: hidden;
+    color: var(--body);
+    pointer-events: none;
+
+    code {
+      display: block;
+      width: max-content;
+      font: inherit;
+      will-change: transform;
+    }
+  }
+  .pg-editor-marks {
+    color: transparent;
+  }
+}
+.pg-editor-mark {
+  text-decoration: underline wavy var(--red);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+.pg-editor-gutter {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  width: var(--gutter);
+  padding-top: 1px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  -webkit-user-select: none;
+  user-select: none;
+
+  span {
+    display: block;
+    padding-right: 16px;
+
+    &.is-active {
+      color: var(--muted);
+    }
+  }
+}
+.pg-editor-active {
+  position: absolute;
+  inset: 1px 0 auto;
+  height: 20px;
+  background: color-mix(in srgb, var(--ink), var(--panel) 60%);
+  pointer-events: none;
+}
+
+// What limu-rs made of the text.
+.pg-view {
+  flex: 1 1 auto;
+  overflow: auto;
+  min-height: 0;
+
+  &.is-stale > * {
+    opacity: 0.35;
+  }
+}
+// The diagram is centered in the pane while it is narrower, and drawn no wider than it.
+.pg-diagram {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+
+  svg {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+  }
+}
+.pg-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+
+  h2 {
     margin: 0;
     color: var(--body);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1.35;
+    font-size: 1.15em;
+    font-weight: 700;
   }
-  // Text drawn in box-drawing characters is set at the font's own line height, which their
-  // lines are drawn to fill, so that lines down meet from row to row.
-  .rust-playground-cells {
-    font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
-    line-height: normal;
+  p {
+    margin: 0;
   }
 }
-.rust-playground-svg svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-.rust-playground-empty {
+// Text drawn in box-drawing characters is set at the font's own line height, which their
+// lines are drawn to fill, so that lines down meet from row to row.
+.pg-cells {
+  width: max-content;
   margin: 0;
-  color: var(--muted);
+  padding: 16px;
+  color: var(--body);
+  font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  font-size: 13px;
+  line-height: normal;
 }
-@media (max-width: 639px) {
-  .rust-playground-panes {
-    grid-template-columns: 1fr;
-    grid-template-rows: 40% 1fr;
+// Lines of code with their numbers, as the editor has them.
+.pg-code {
+  width: max-content;
+  min-width: 100%;
+  padding-top: 1px;
+  color: var(--body);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+
+  &.is-wrapped {
+    width: auto;
+
+    .pg-code-text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
   }
-  .rust-playground-source {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
+}
+.pg-code-line {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+.pg-code-number {
+  padding-right: 16px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pg-code-text {
+  padding: 0 12px;
+  white-space: pre;
+}
+
+.pg-status {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 16px;
+  min-height: 26px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 5px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 15px;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.pg-status-text {
+  flex: 0 1 auto;
+  min-width: 0;
+
+  &.is-error {
+    color: var(--red);
+  }
+  &[data-located] {
+    cursor: pointer;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+.pg-status-hovered {
+  flex: 0 0 auto;
+  max-width: 50%;
+  margin-left: auto;
+}
+.pg-toast {
+  position: absolute;
+  z-index: 3;
+  bottom: 42px;
+  left: 50%;
+  max-width: calc(100% - 32px);
+  border-radius: var(--radius-small);
+  background: var(--paper);
+  padding: 7px 14px;
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 22%);
+  transform: translateX(-50%);
+}
+
+// The menus, measured as MyGo's own, whose colors the rule above gives both.
+.pg-menu {
+  position: fixed;
+  z-index: 2147483647;
+  overflow-y: auto;
+  min-width: 180px;
+  border-radius: 8px;
+  padding: 5px;
+  font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+.pg-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 22px;
+  border-radius: 4px;
+  padding: 0 10px 0 22px;
+  white-space: nowrap;
+
+  > .label {
+    flex: 1;
+  }
+  > .accel {
+    opacity: 0.5;
+  }
+  &.on > .accel {
+    opacity: 0.8;
+  }
+  &[aria-disabled="true"] {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 639px) {
+  .pg-panes {
+    flex-direction: column;
+  }
+  .pg-splitter {
+    cursor: row-resize;
+
+    &::after {
+      inset: -4px 0;
+    }
   }
 }
 @media (max-width: 720px) {

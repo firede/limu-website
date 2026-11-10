@@ -266,12 +266,40 @@ playground's build and the site's fail when the gzipped file passes 24 MiB.
 crate, a module of WebAssembly with no imports, and `limu.js`, the script a page calls it
 through. The site builds both with limu-rs's own `scripts/playground.sh`, at the tag
 `limu-rs.json` names (`scripts/playground-rust.mjs`), into
-`public/assets/playground/rust`. The page is written by the site, under the same narrow bar.
-It has the text, an Examples menu of limu's gallery, a link to share, and the diagram as SVG,
-as text for a terminal, or as its scene. The SVG is inlined with the `--limu-*` variables,
-so it follows the site's light or dark switch. The module is 3.3 MB, 1.1 MB with gzip, a
-seventh of the Go playground's, and the page lays the text out as it's typed. Both playgrounds take a
-diagram from `#source=…`, and the links in their bars move between them with the text.
+`public/assets/playground/rust`. The module is 3.3 MB, 1.1 MB with gzip, a seventh of the Go
+playground's, and the page lays the text out as it's typed.
+
+The page is written by the site (`src/scripts/playground-rust.ts`), under the same narrow
+bar, and is laid out as MyGo draws the Go playground, so that a reader who switches between
+them finds each thing where it was. Both have these parts, with the same names, measures and
+messages.
+
+- A toolbar with the Examples menu, which lists the types of limu's gallery and opens the
+  examples of a type beside it. The Rust page's menu is HTML measured and colored as MyGo's.
+- The text on the left, with line numbers, the line of the caret marked and Mermaid in the
+  colors of `src/lib/highlight.ts`. An error is underlined where it is.
+- A line between the panes that is dragged to resize them, from 42% for the text. Below 640
+  pixels, the text goes above the output. The Rust page also moves the line with the arrow
+  keys, resets it with a double click and remembers it.
+- A bar over the output with the views, then Copy link and the Download menu of SVG and PNG.
+  A view that is text has a button to copy it.
+- The output. The diagram is centered, and dimmed while the text is in error.
+- A status bar with the type and how long laying out took, or the error, which goes to its
+  place in the text when clicked. On the right, it names the item under the pointer.
+
+The views differ, as the backends do. Both have Diagram and SVG, the SVG's source indented
+and colored. The Rust page adds Text, the diagram drawn for a terminal with its characters
+and columns to choose, and Scene, the scene as JSON. Its Diagram is limu-rs's SVG inlined
+with the `--limu-*` variables, so it follows the site's light or dark switch, and its SVG
+view, copy and downloads are written in the colors of the page's theme. The browser draws
+the PNG from that SVG at twice its size. limu-rs's module takes no width, so the diagram
+is scaled down to fit a pane narrower than it rather than laid out again, as the Go
+playground does.
+
+Both playgrounds take a diagram from `#source=…`, and the links in their bars move between
+them with the text. The Rust page keeps its address at the text as it's typed. The Go
+playground writes the text to a link only for Copy link, so an edit made there isn't
+carried to the Rust page.
 
 ### Documents
 
