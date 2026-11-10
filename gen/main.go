@@ -86,8 +86,14 @@ func mermaidKeywords() string {
 }
 
 // moduleDir is the directory of a module at the version go.mod requires, which it downloads
-// first where it isn't yet.
+// first where it isn't yet, or the module's checkout where a go.work uses one, which there
+// is nothing to download for.
 func moduleDir(path string) (string, error) {
+	if out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", path).Output(); err == nil {
+		if dir := strings.TrimSpace(string(out)); dir != "" {
+			return dir, nil
+		}
+	}
 	out, err := exec.Command("go", "mod", "download", "-json", path).Output()
 	if err != nil {
 		return "", fmt.Errorf("gen: downloading %s: %v", path, err)
