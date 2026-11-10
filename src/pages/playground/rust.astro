@@ -61,6 +61,7 @@ const firstExample = exampleTypes.find((t) => t.type === 'flowchart')?.examples[
             <div class="pg-editor-gutter" aria-hidden="true"><div data-gutter>{firstExample.split('\n').map((_, i) => <span>{i + 1}</span>)}</div></div>
             <pre class="pg-editor-layer" aria-hidden="true"><code data-highlight>{firstExample}</code></pre>
             <pre class="pg-editor-layer pg-editor-marks" aria-hidden="true"><code data-marks></code></pre>
+            <pre class="pg-editor-layer pg-editor-marks" aria-hidden="true"><code data-caret></code></pre>
             <textarea data-source wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Mermaid text" placeholder="Type a Mermaid diagram, or choose one of the Examples.">{firstExample}</textarea>
           </div>
         </div>

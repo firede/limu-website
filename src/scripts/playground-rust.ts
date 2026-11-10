@@ -22,6 +22,7 @@ interface ShowOptions {
   literal: boolean;
   ascii?: boolean;
   columns?: number;
+  width?: number;
 }
 interface Limu {
   show(source: string, options: ShowOptions): Shown;
@@ -59,7 +60,8 @@ interface Problem {
 // link.go allows.
 const defaultSplit = 42;
 const maxLinkHash = 32_000;
-const lineHeight = 20;
+// The height of a line of the editor, as MyGo sets it, one and a half times its font's size.
+const lineHeight = 19.5;
 // Text of more lines than this is shown without colors.
 const maxColoredLines = 20_000;
 
@@ -193,6 +195,7 @@ async function main() {
   const marks = $('[data-marks]');
   const gutter = $('[data-gutter]');
   const activeLine = $('[data-active-line]');
+  const caret = $('[data-caret]');
   let problem: Problem | null = null;
   let lineCount = 0;
 
@@ -200,6 +203,15 @@ async function main() {
     const shift = `translate(${-source.scrollLeft}px, ${-source.scrollTop}px)`;
     highlight.style.transform = shift;
     marks.style.transform = shift;
+    caret.style.transform = shift;
+    // The caret is drawn by the page, two pixels wide as MyGo draws the Go playground's,
+    // after the text before it in a layer set as the text is. It is made anew when it
+    // moves, which starts its blinking again.
+    const head = source.selectionDirection === 'backward' ? source.selectionStart : source.selectionEnd;
+    if (caret.dataset.at !== `${head}/${source.value.length}`) {
+      caret.dataset.at = `${head}/${source.value.length}`;
+      caret.innerHTML = `${escapeHtml(source.value.slice(0, head))}<span class="pg-editor-caret"></span>`;
+    }
     gutter.style.transform = `translateY(${-source.scrollTop}px)`;
     const line = source.value.slice(0, source.selectionStart).split('\n').length - 1;
     activeLine.style.transform = `translateY(${line * lineHeight - source.scrollTop}px)`;
@@ -226,6 +238,7 @@ async function main() {
     follow();
   };
   source.addEventListener('scroll', follow);
+  source.addEventListener('focus', follow);
   document.addEventListener('selectionchange', () => { if (document.activeElement === source) follow(); });
 
   // Lines of code with their numbers, as the SVG and the scene are shown.
@@ -247,6 +260,11 @@ async function main() {
   };
 
   let limu: Limu | undefined;
+  // The width the diagram has: the output pane's, less the room about the diagram, 16 pixels
+  // to each side. A diagram that can draw itself narrower is laid out to fit it, as the Go
+  // playground lays it out, and again when the width changes.
+  const room = () => Math.max(0, Math.floor(out.getBoundingClientRect().width) - 32);
+  let laidOutFor = 0;
   // The view whose output the pane holds, kept while the text is in error.
   let shownView: View | null = null;
   let output = '';
@@ -269,7 +287,7 @@ async function main() {
   // The diagram's SVG in the page's theme, with its colors written as colors, as it is shown
   // in the SVG view, copied and downloaded.
   const drawn = () => {
-    const r = limu?.show(source.value, { view: 'svg', theme: pageTheme(), literal: true });
+    const r = limu?.show(source.value, { view: 'svg', theme: pageTheme(), literal: true, width: room() });
     return r && r.output !== undefined ? r : null;
   };
 
@@ -287,13 +305,15 @@ async function main() {
       controls();
       return;
     }
+    const width = room();
+    laidOutFor = width;
     const started = performance.now();
     const r = o.view === 'diagram'
       // The diagram's colors are the --limu-* variables, which the site's theme sets.
-      ? limu.show(src, { view: 'svg', theme: 'kohu', literal: false })
+      ? limu.show(src, { view: 'svg', theme: 'kohu', literal: false, width })
       : o.view === 'svg'
-        ? limu.show(src, { view: 'svg', theme: pageTheme(), literal: true })
-        : limu.show(src, { view: o.view, theme: 'kohu', literal: false, ascii: o.ascii, columns: o.columns });
+        ? limu.show(src, { view: 'svg', theme: pageTheme(), literal: true, width })
+        : limu.show(src, { view: o.view, theme: 'kohu', literal: false, ascii: o.ascii, columns: o.columns, width });
     const took = performance.now() - started;
     if (r.output === undefined) {
       // What an older text made stays, dimmed, while the text is in error.
@@ -590,6 +610,9 @@ async function main() {
     keep();
   });
   narrow.addEventListener('change', () => setSplit(o.split));
+
+  // Text is laid out for its columns, whatever the pane's width.
+  new ResizeObserver(() => { if (o.view !== 'text' && room() !== laidOutFor) render(); }).observe(out);
 
   // The SVG view is written in the page's theme, so it is written again when that changes.
   const themed = () => { if (o.view === 'svg') render(); };
