@@ -9,12 +9,12 @@ limu-rs is young, and its API will change in any 0.x release.
 
 ## Installing
 
-limu-gpui builds on [gpui-pre](https://crates.io/crates/gpui-pre) 0.3.11, a weekly snapshot of Zed's GPUI published on crates.io, and your app needs the same version. Name it `gpui` in `Cargo.toml`, so that the paths its macros write resolve. On macOS, turn on gpui-pre-platform's `font-kit` feature, or no text is drawn. To use a GPUI of your own, such as one with patches, put it in gpui-pre's place for the whole build with `[patch.crates-io]`.
+limu-gpui builds on [gpui-pre](https://crates.io/crates/gpui-pre) 0.3.16, a weekly snapshot of Zed's GPUI published on crates.io, and your app needs the same version. GPUI needs Rust 1.100 or later. Name it `gpui` in `Cargo.toml`, so that the paths its macros write resolve. On macOS, turn on gpui-pre-platform's `font-kit` feature, or no text is drawn. To use a GPUI of your own, such as one with patches, put it in gpui-pre's place for the whole build with `[patch.crates-io]`.
 
 ```toml
 [dependencies]
-gpui = { package = "gpui-pre", version = "0.3.11" }
-gpui_platform = { package = "gpui-pre-platform", version = "0.3.11", features = ["font-kit"] }
+gpui = { package = "gpui-pre", version = "0.3.16" }
+gpui_platform = { package = "gpui-pre-platform", version = "0.3.16", features = ["font-kit"] }
 limu = "0.2"
 limu-gpui = "0.2"
 ```
@@ -95,7 +95,7 @@ fn main() {
             },
             |window, cx| cx.new(|_| Diagram::new(window)),
         )
-        .expect("a window");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

@@ -9,12 +9,12 @@ limu-rs 还很年轻，API 会在 0.x 的版本中改动。
 
 ## 安装 {#installing}
 
-limu-gpui 基于 [gpui-pre](https://crates.io/crates/gpui-pre) 0.3.11，它是 crates.io 上发布的 Zed GPUI 每周快照，你的应用也要用同一个版本。在 `Cargo.toml` 中把它命名为 `gpui`，这样它的宏生成的路径才能解析。在 macOS 上，要开启 gpui-pre-platform 的 `font-kit` feature，否则画不出任何文本。要使用你自己的 GPUI，比如打了补丁的版本，用 `[patch.crates-io]` 在整个构建中替换 gpui-pre。
+limu-gpui 基于 [gpui-pre](https://crates.io/crates/gpui-pre) 0.3.16，它是 crates.io 上发布的 Zed GPUI 每周快照，你的应用也要用同一个版本。GPUI 需要 Rust 1.100 或更高版本。在 `Cargo.toml` 中把它命名为 `gpui`，这样它的宏生成的路径才能解析。在 macOS 上，要开启 gpui-pre-platform 的 `font-kit` feature，否则画不出任何文本。要使用你自己的 GPUI，比如打了补丁的版本，用 `[patch.crates-io]` 在整个构建中替换 gpui-pre。
 
 ```toml
 [dependencies]
-gpui = { package = "gpui-pre", version = "0.3.11" }
-gpui_platform = { package = "gpui-pre-platform", version = "0.3.11", features = ["font-kit"] }
+gpui = { package = "gpui-pre", version = "0.3.16" }
+gpui_platform = { package = "gpui-pre-platform", version = "0.3.16", features = ["font-kit"] }
 limu = "0.2"
 limu-gpui = "0.2"
 ```
@@ -95,7 +95,7 @@ fn main() {
             },
             |window, cx| cx.new(|_| Diagram::new(window)),
         )
-        .expect("a window");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

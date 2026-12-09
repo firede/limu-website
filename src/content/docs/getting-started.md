@@ -17,7 +17,7 @@ go get github.com/firede/limu
 
 <div data-lang-only="rust">
 
-limu-rs needs Rust 1.95 or later. It's young, and its API will change in any 0.x release.
+limu-rs needs Rust 1.95 or later, and limu-gpui needs 1.100. It's young, and its API will change in any 0.x release.
 
 </div>
 
