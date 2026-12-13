@@ -13,11 +13,11 @@ limumygo 是一个独立的模块，这样 limu 的其他包就只依赖 Go 标�
 go get github.com/firede/limu/limumygo
 ```
 
-你还需要 MyGo 构建应用所需的一切。参见 [MyGo 的文档](https://mygo.egoist.dev)。
+limumygo 基于 MyGo 1.0 构建，MyGo 1.0 目前还是 beta 版。它不能与 MyGo 0.7 一起构建。你还需要 MyGo 构建应用所需的一切。参见 [MyGo 的文档](https://mygo.egoist.dev)。
 
 ## 显示图表 {#showing-a-diagram}
 
-`limumygo.View` 创建一个与场景同样大小的元素，并在其中绘制场景。布局时要用绘制时的同一套字体，原因见[字体](#fonts)。
+`limumygo.View` 创建一个与场景同样大小的元素，并在其中绘制场景。MyGo 的视图只运行一次，所以 `View` 创建的元素在存在期间始终显示同一个场景，使用同一组选项。`limumygo.ViewFunc` 则接收两个函数，一个返回场景，一个返回选项，并跟随它们读取的信号。布局时要用绘制时的同一套字体，原因见[字体](#fonts)。
 
 ```go
 package main
@@ -26,6 +26,7 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/firede/limu"
 	"github.com/firede/limu/layout"
@@ -36,23 +37,31 @@ import (
 
 type app struct {
 	sc      *scene.Scene
-	clicked string
+	clicked *ui.Signal[string]
 }
 
-func (a *app) view(c *ui.Context) {
-	theme := style.Kohu()
-	if c.Theme().Dark {
-		theme = style.KohuDark()
-	}
-	ui.Column(c).Padding(16).Gap(12).Children(func() {
-		w := limumygo.View(c, a.sc, &limumygo.Options{
-			Look:  style.Look{Theme: theme},
-			Fonts: limumygo.DefaultFonts,
+func (a *app) view() {
+	c := ui.Current()
+	ui.Column().Style(mygostyle.Padding(16), mygostyle.Gap(12)).Children(func() {
+		w := limumygo.ViewFunc(
+			func() *scene.Scene { return a.sc },
+			func() *limumygo.Options {
+				theme := style.Kohu()
+				if c.Theme().Dark {
+					theme = style.KohuDark()
+				}
+				return &limumygo.Options{
+					Look:  style.Look{Theme: theme},
+					Fonts: limumygo.DefaultFonts,
+				}
+			},
+		)
+		w.OnClick(func(it *scene.Item) {
+			if it != nil {
+				a.clicked.Set(string(it.Role) + " " + it.ID)
+			}
 		})
-		if it := w.Clicked(); it != nil {
-			a.clicked = string(it.Role) + " " + it.ID
-		}
-		ui.Text(c, "Clicked: "+a.clicked)
+		ui.Text(func() string { return "Clicked: " + a.clicked.Get() })
 	})
 }
 
@@ -63,7 +72,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &app{sc: sc}
+	a := &app{sc: sc, clicked: ui.NewSignal("")}
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{Title: "Diagram", Width: 640, Height: 360, Content: ui.View(a.view)})
 	})
@@ -73,11 +82,13 @@ func main() {
 }
 ```
 
-主题变化时，比如系统切换到深色模式，只需重绘场景。
+返回选项的函数读取了窗口的主题。主题变化时，比如系统切换到深色模式，控件会用新的选项重绘场景，不会重新布局。场景为 nil 时，元素没有大小。返回选项的函数可以是 nil，表示使用默认选项。
 
-这个控件会显示指针下方图元的提示文字，指针移到带链接的图元上时会变成手形。`Hovered` 返回指针下方的图元，`Clicked` 返回自上一帧以来被点击的图元。没有图元时两者都返回 nil。`Element` 返回控件的元素，方便你摆放它或给它加背景。辅助技术会把图表读作一张图片，名称取自场景的标题，`Label` 可以设置别的名称。
+limu 和 MyGo 各有一个名为 `style` 的包。这些示例把 MyGo 的那个导入为 `mygostyle`。
 
-要让图表适应元素，从 `LayoutBounds` 读取元素的宽度，它保存的是上一帧的尺寸。宽度变化时，用新的 `MaxWidth` 重新布局。用 `limu.Parse` 解析一次文本，大图表放到另一个 goroutine 中布局，[Playground](/playground) 就是这样做的。
+这个控件会显示指针下方图元的提示文字，指针移到带链接的图元上时会变成手形。用鼠标主键点击图表时，`OnClick` 会运行你给的函数，参数是按下时所在的图元，没有按在图元上时是 nil。指针移到另一个图元上时，`OnHover` 会运行你给的函数，指针离开所有图元时参数是 nil。`Hovered` 返回指针下方的图元，没有图元时返回 nil。它像信号一样读取，所以读取它的绑定、memo 或 effect 会在指针移到另一个图元上时重新运行。`Element` 返回控件的元素，方便你摆放它或给它加背景。辅助技术会把图表读作一张图片，名称取自场景的标题，`Label` 可以设置别的名称。
+
+要让图表适应元素，从 `Size` 读取元素的宽度，它是一个信号。宽度变化时，用新的 `MaxWidth` 重新布局，并设置一个由 `ViewFunc` 的场景函数读取的信号。用 `limu.Parse` 解析一次文本，大图表放到另一个 goroutine 中布局，[Playground](/playground) 就是这样做的。
 
 ### 找出指针下方的图元 {#finding-the-item-under-the-pointer}
 
@@ -95,7 +106,7 @@ if it := limumygo.ItemAt(sc, scene.Point{X: x, Y: y}, limumygo.Slop); it != nil 
 
 ```go
 o := &limumygo.Options{Look: look, Fonts: fonts, Scale: 2}
-ui.Box(c).Size(float32(sc.Width*2), float32(sc.Height*2)).Draw(func(p *ui.Painter, r ui.Rect) {
+ui.Box().Style(mygostyle.Width(float32(sc.Width*2)), mygostyle.Height(float32(sc.Height*2))).Draw(func(p *ui.Painter, r ui.Rect) {
 	limumygo.Paint(p, sc, r.X, r.Y, o)
 })
 ```
@@ -114,7 +125,7 @@ limumygo 画出的图与 svg 包写出的相同，只有几处差别。
 ```go
 fonts := limumygo.NewFonts("Inter, system-ui", "JetBrains Mono, monospace")
 sc, err := limu.Layout(src, &layout.Options{Measurer: fonts})
-w := limumygo.View(c, sc, &limumygo.Options{Look: look, Fonts: fonts})
+w := limumygo.View(sc, &limumygo.Options{Look: look, Fonts: fonts})
 ```
 
 `limumygo.DefaultFonts` 使用系统字体及其等宽字体。字体族是一个按顺序尝试的字体列表，格式与 `ui.Font` 接收的相同。粗体和斜体文本使用字体族的粗体字重和斜体，等宽文本使用等宽字体族。`Fonts` 会缓存最近塑形过的文本，所以先测量、再绘制同一个标签不会多花代价。它可以在多个 goroutine 中同时使用。
@@ -136,7 +147,7 @@ sc, err := limu.Layout(src, &layout.Options{
 o := &limumygo.Options{
 	Look:  look,
 	Fonts: fonts,
-	DrawIcon: func(p *ui.Painter, name string, r ui.Rect, c ui.Color) {
+	DrawIcon: func(p *ui.Painter, name string, r ui.Rect, c mygostyle.Color) {
 		if s := icons[name]; s != nil {
 			p.Icon(s, r, c)
 		}

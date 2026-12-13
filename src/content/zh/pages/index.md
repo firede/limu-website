@@ -141,14 +141,16 @@ if err != nil {
 	return err
 }
 
-// 在视图中绘制图表，并查看点击了哪个部分。
-w := limumygo.View(c, sc, &limumygo.Options{
+// 在视图中绘制图表，并在点击时得知点到了哪个部分。
+w := limumygo.View(sc, &limumygo.Options{
 	Look:  style.Look{Theme: style.KohuDark()},
 	Fonts: fonts,
 })
-if it := w.Clicked(); it != nil {
-	fmt.Println("clicked", it.Role, it.ID)
-}
+w.OnClick(func(it *scene.Item) {
+	if it != nil {
+		fmt.Println("clicked", it.Role, it.ID)
+	}
+})
 ```
 
 #### SVG

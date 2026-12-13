@@ -13,11 +13,11 @@ limumygo is a separate module, which keeps limu's other packages free of anythin
 go get github.com/firede/limu/limumygo
 ```
 
-You also need whatever MyGo needs to build an app. See [MyGo's documentation](https://mygo.egoist.dev).
+limumygo is built with MyGo 1.0, which is in beta, and doesn't build with MyGo 0.7. You also need whatever MyGo needs to build an app. See [MyGo's documentation](https://mygo.egoist.dev).
 
 ## Showing a diagram
 
-`limumygo.View` builds an element the size of a scene and draws the scene in it. Lay out the diagram with the same fonts you draw it in, as explained under [Fonts](#fonts).
+`limumygo.View` builds an element the size of a scene and draws the scene in it. MyGo runs a view once, so `View` shows one scene with one set of options for as long as its element lasts. `limumygo.ViewFunc` takes two functions instead, one for the scene and one for the options, and follows the signals they read. Lay out the diagram with the same fonts you draw it in, as explained under [Fonts](#fonts).
 
 ```go
 package main
@@ -26,6 +26,7 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/firede/limu"
 	"github.com/firede/limu/layout"
@@ -36,23 +37,31 @@ import (
 
 type app struct {
 	sc      *scene.Scene
-	clicked string
+	clicked *ui.Signal[string]
 }
 
-func (a *app) view(c *ui.Context) {
-	theme := style.Kohu()
-	if c.Theme().Dark {
-		theme = style.KohuDark()
-	}
-	ui.Column(c).Padding(16).Gap(12).Children(func() {
-		w := limumygo.View(c, a.sc, &limumygo.Options{
-			Look:  style.Look{Theme: theme},
-			Fonts: limumygo.DefaultFonts,
+func (a *app) view() {
+	c := ui.Current()
+	ui.Column().Style(mygostyle.Padding(16), mygostyle.Gap(12)).Children(func() {
+		w := limumygo.ViewFunc(
+			func() *scene.Scene { return a.sc },
+			func() *limumygo.Options {
+				theme := style.Kohu()
+				if c.Theme().Dark {
+					theme = style.KohuDark()
+				}
+				return &limumygo.Options{
+					Look:  style.Look{Theme: theme},
+					Fonts: limumygo.DefaultFonts,
+				}
+			},
+		)
+		w.OnClick(func(it *scene.Item) {
+			if it != nil {
+				a.clicked.Set(string(it.Role) + " " + it.ID)
+			}
 		})
-		if it := w.Clicked(); it != nil {
-			a.clicked = string(it.Role) + " " + it.ID
-		}
-		ui.Text(c, "Clicked: "+a.clicked)
+		ui.Text(func() string { return "Clicked: " + a.clicked.Get() })
 	})
 }
 
@@ -63,7 +72,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &app{sc: sc}
+	a := &app{sc: sc, clicked: ui.NewSignal("")}
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{Title: "Diagram", Width: 640, Height: 360, Content: ui.View(a.view)})
 	})
@@ -73,11 +82,13 @@ func main() {
 }
 ```
 
-When the theme changes, for example when the system switches to dark mode, the scene is only redrawn.
+The function that returns the options reads the window's theme. When the theme changes, for example when the system switches to dark mode, the widget draws the scene again with the new options, and the scene isn't laid out again. A scene that is nil gives an element of no size, and the options function may be nil for the defaults.
 
-The widget shows the tooltip of the item under the pointer and turns the pointer into a hand over items with a link. `Hovered` returns the item under the pointer, and `Clicked` returns the item clicked since the last frame. Both return nil when there's no item. `Element` gives you the widget's element so you can place it or give it a background. Assistive technology reads the diagram as an image named by the scene's title, and `Label` sets a different name.
+limu and MyGo each have a package named `style`. These examples import MyGo's as `mygostyle`.
 
-To fit a diagram to its element, read the element's width from `LayoutBounds`, which holds the size from the previous frame. When the width changes, lay the diagram out again with a new `MaxWidth`. Parse the text once with `limu.Parse`, and lay out large diagrams on another goroutine, as the [playground](/playground) does.
+The widget shows the tooltip of the item under the pointer and turns the pointer into a hand over items with a link. `OnClick` runs a function when the primary button clicks the diagram, with the item the press began on, or nil when it began on none. `OnHover` runs a function when the pointer moves onto another item, with nil when it leaves the items. `Hovered` returns the item under the pointer, or nil when there's none. It's read like a signal, so a binding, a memo or an effect that reads it runs again when the pointer moves onto another item. `Element` gives you the widget's element so you can place it or give it a background. Assistive technology reads the diagram as an image named by the scene's title, and `Label` sets a different name.
+
+To fit a diagram to its element, read the element's width from `Size`, which is a signal. When the width changes, lay the diagram out again with a new `MaxWidth`, and set a signal that `ViewFunc`'s scene function reads. Parse the text once with `limu.Parse`, and lay out large diagrams on another goroutine, as the [playground](/playground) does.
 
 ### Finding the item under the pointer
 
@@ -95,7 +106,7 @@ if it := limumygo.ItemAt(sc, scene.Point{X: x, Y: y}, limumygo.Slop); it != nil 
 
 ```go
 o := &limumygo.Options{Look: look, Fonts: fonts, Scale: 2}
-ui.Box(c).Size(float32(sc.Width*2), float32(sc.Height*2)).Draw(func(p *ui.Painter, r ui.Rect) {
+ui.Box().Style(mygostyle.Width(float32(sc.Width*2)), mygostyle.Height(float32(sc.Height*2))).Draw(func(p *ui.Painter, r ui.Rect) {
 	limumygo.Paint(p, sc, r.X, r.Y, o)
 })
 ```
@@ -114,7 +125,7 @@ A diagram is laid out with a measurer and drawn with fonts. If the two don't mat
 ```go
 fonts := limumygo.NewFonts("Inter, system-ui", "JetBrains Mono, monospace")
 sc, err := limu.Layout(src, &layout.Options{Measurer: fonts})
-w := limumygo.View(c, sc, &limumygo.Options{Look: look, Fonts: fonts})
+w := limumygo.View(sc, &limumygo.Options{Look: look, Fonts: fonts})
 ```
 
 `limumygo.DefaultFonts` uses the system font and its monospaced font. A family is a list of fonts to try in order, as `ui.Font` takes it. Bold and italic text use the family's bold weight and italics, and monospaced text uses the mono family. Fonts cache the text they shaped most recently, so measuring and then drawing the same label costs nothing extra. They're safe to use from several goroutines.
@@ -136,7 +147,7 @@ sc, err := limu.Layout(src, &layout.Options{
 o := &limumygo.Options{
 	Look:  look,
 	Fonts: fonts,
-	DrawIcon: func(p *ui.Painter, name string, r ui.Rect, c ui.Color) {
+	DrawIcon: func(p *ui.Painter, name string, r ui.Rect, c mygostyle.Color) {
 		if s := icons[name]; s != nil {
 			p.Icon(s, r, c)
 		}

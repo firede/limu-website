@@ -141,14 +141,16 @@ if err != nil {
 	return err
 }
 
-// Draw the diagram in a view, and see which part was clicked.
-w := limumygo.View(c, sc, &limumygo.Options{
+// Draw the diagram in a view, and see which part is clicked.
+w := limumygo.View(sc, &limumygo.Options{
 	Look:  style.Look{Theme: style.KohuDark()},
 	Fonts: fonts,
 })
-if it := w.Clicked(); it != nil {
-	fmt.Println("clicked", it.Role, it.ID)
-}
+w.OnClick(func(it *scene.Item) {
+	if it != nil {
+		fmt.Println("clicked", it.Role, it.ID)
+	}
+})
 ```
 
 #### SVG

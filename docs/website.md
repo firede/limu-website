@@ -256,10 +256,11 @@ with `GOOS=js GOARCH=wasm go build -trimpath -tags mygo_noinspector -ldflags="-s
 Of the playground's 16.7 MB of code, limu's diagrams are 6.1 MB, Go's runtime and standard
 library 5.5 MB, MyGo 4.0 MB (2.3 MB of it its `ui` and `editor`), and limu's other packages
 0.7 MB. The rest of the file is 7.7 MB of data. Cloudflare serves assets of at most 25 MiB.
-Built with limu v0.5.0 and MyGo v0.7.4, the playground is 25.2 MB (24.1 MiB), so it is kept
-gzipped, 6.5 MB, and the page unpacks it with `DecompressionStream` as it comes. A browser
-downloads the gzipped file, a little more than the 4.4 MB brotli Cloudflare sent while it
-compressed the WebAssembly itself, since not every browser unpacks brotli in a script. The
+The playground passed that with limu v0.5.0 and MyGo v0.7.4, at 25.2 MB (24.1 MiB), so it is
+kept gzipped, and the page unpacks it with `DecompressionStream` as it comes. Built with limu
+v0.6.0 and MyGo v1.0.0-beta.13, it is 29.1 MB (27.7 MiB), and 7.4 MB gzipped. A browser
+downloads the gzipped file, not the brotli Cloudflare sent while it compressed the
+WebAssembly itself, since not every browser unpacks brotli in a script. The
 playground's build and the site's fail when the gzipped file passes 24 MiB.
 
 `/playground/rust` is limu-rs's playground. limu-rs builds it from its `limu-playground`
@@ -315,7 +316,7 @@ it's typed, and the links in their bars move between them with the text.
 | Core Graphics | Rust alone, on Apple's platforms. Drawing into an image and into a view's context. `Fonts` from Core Text or font data. Icons and images. A hook of one's own. |
 | GPUI | Rust alone. The dependencies GPUI needs. Painting in a window, and finding the item under the pointer. Measuring with GPUI's text system, and the text it paints otherwise. Icons, images and a hook of one's own. |
 | Terminal | Rust alone. Laying out for a terminal's cells and drawing in them, in box-drawing characters or ASCII. The diagrams it doesn't draw, and wide characters. |
-| MyGo | Go alone. Installing limumygo. `View`, and finding the item under the pointer with `ItemAt`. `Paint` on a `Painter`. `Fonts`, which measure and draw in the same fonts. `DrawIcon` and `DrawImage`. The editor's language in `limumygo/mermaid`. Running in a browser. limumygo loads no image and follows no link, and the host decides through `DrawImage` and the pointer's events. |
+| MyGo | Go alone. Installing limumygo, which is built with MyGo 1.0. `View`, `ViewFunc`, which follows signals, `OnClick`, `OnHover` and `Hovered`, and finding the item under the pointer with `ItemAt`. `Paint` on a `Painter`. `Fonts`, which measure and draw in the same fonts. `DrawIcon` and `DrawImage`. The editor's language in `limumygo/mermaid`. Running in a browser. limumygo loads no image and follows no link, and the host decides through `DrawImage` and the pointer's events. |
 | Architecture | The stages, and what belongs to layout and what to style. How a backend walks the scene, enough for an agent to write one from there. The two pictures of the home page. How both ports follow Pele and are checked against it, and where limu-rs is built otherwise. It's the short form of both design documents. |
 | Compatibility | The types limu reads. Where it differs from Pele, such as what it doesn't port (`mount`, zoom) and differences of the platform. Where it differs from Mermaid, mostly as Pele does. How to report a difference, to the port it's in. |
 
